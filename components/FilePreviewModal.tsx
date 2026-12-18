@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { AwardRecord, AttachedFile } from '@/lib/types';
 import { getFileBlob, getFileHandle, getFolderPath } from '@/lib/storage';
+import { getServerFileUrl } from '@/lib/api-client';
 
 interface FilePreviewModalProps {
   record: AwardRecord | null;
@@ -51,6 +52,7 @@ export default function FilePreviewModal({
   const activeFileId = activeFile?.id ?? '';
   const activeFileHasHandle = Boolean(activeFile?.hasLocalHandle);
   const activeFileHasBlob = Boolean(activeFile?.hasLocalBlob);
+  const activeFileHasServerFile = Boolean(activeFile?.hasServerFile);
   const activeFileName = activeFile?.name ?? '';
   const activeFileMime = activeFile?.mimeType ?? '';
   const activeFileStatus = activeFile?.status ?? 'unchecked';
@@ -64,6 +66,26 @@ export default function FilePreviewModal({
         if (!cancelled) {
           setPreview({ url: null, type: 'none', message: '' });
         }
+        return;
+      }
+
+      const lowerFileName = activeFileName.toLowerCase();
+      const resolveType = (mime: string): PreviewState['type'] => {
+        if (mime.startsWith('image/') || /\.(jpg|jpeg|png|webp|gif|bmp)$/.test(lowerFileName)) {
+          return 'image';
+        }
+        if (mime === 'application/pdf' || lowerFileName.endsWith('.pdf')) {
+          return 'pdf';
+        }
+        return 'other';
+      };
+
+      if (activeFileHasServerFile && record) {
+        setPreview({
+          url: getServerFileUrl(record.id, activeFileId),
+          type: resolveType(activeFileMime),
+          message: '',
+        });
         return;
       }
 
@@ -95,15 +117,8 @@ export default function FilePreviewModal({
 
       if (fileData) {
         objectUrl = URL.createObjectURL(fileData);
-        const lowerName = activeFileName.toLowerCase();
         const mime = fileData.type || activeFileMime;
-        let nextType: PreviewState['type'] = 'other';
-        if (mime.startsWith('image/') || /\.(jpg|jpeg|png|webp|gif|bmp)$/.test(lowerName)) {
-          nextType = 'image';
-        } else if (mime === 'application/pdf' || lowerName.endsWith('.pdf')) {
-          nextType = 'pdf';
-        }
-        setPreview({ url: objectUrl, type: nextType, message: '' });
+        setPreview({ url: objectUrl, type: resolveType(mime), message: '' });
       } else {
         setPreview({
           url: null,
@@ -127,9 +142,11 @@ export default function FilePreviewModal({
     activeFileId,
     activeFileHasHandle,
     activeFileHasBlob,
+    activeFileHasServerFile,
     activeFileName,
     activeFileMime,
     activeFileStatus,
+    record,
   ]);
 
   if (!record) return null;

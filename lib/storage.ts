@@ -7,6 +7,15 @@ const STORE_HANDLES = 'file_handles';
 const STORE_BLOBS = 'file_blobs';
 const SEED_FLAG_KEY = 'teacher_award_archive_seeded_v1';
 const CUSTOM_CATS_KEY = 'teacher_award_archive_custom_cats_v1';
+let storageScope = 'local';
+
+export function setStorageScope(scope: string): void {
+  storageScope = scope || 'local';
+}
+
+function getCustomCatsKey(): string {
+  return storageScope === 'local' ? CUSTOM_CATS_KEY : `${CUSTOM_CATS_KEY}:${storageScope}`;
+}
 
 // 仅在首次打开时预置示例数据，方便教师直观体验
 export function getSampleAwards(): AwardRecord[] {
@@ -325,6 +334,16 @@ export async function getFileBlob(fileId: string): Promise<File | Blob | null> {
 export async function verifySingleFile(file: AttachedFile): Promise<AttachedFile> {
   const now = new Date().toISOString();
 
+  // 0. 已保存到服务器的文件由服务端统一保管
+  if (file.hasServerFile) {
+    return {
+      ...file,
+      status: 'valid',
+      lastCheckedAt: now,
+      statusMessage: '文件已保存到服务器，登录后可跨设备访问',
+    };
+  }
+
   // 1. 优先检查本地 FileSystemFileHandle（直接关联电脑磁盘真实文件）
   if (file.hasLocalHandle) {
     const handle = await getFileHandle(file.id);
@@ -422,7 +441,7 @@ export function getRecordOverallStatus(record: AwardRecord): FileValidityStatus 
 
 export function loadCustomCategories(): string[] {
   try {
-    const raw = localStorage.getItem(CUSTOM_CATS_KEY);
+    const raw = localStorage.getItem(getCustomCatsKey());
     return raw ? (JSON.parse(raw) as string[]) : [];
   } catch {
     return [];
@@ -435,10 +454,55 @@ export function saveCustomCategory(category: string): string[] {
   const current = loadCustomCategories();
   if (!current.includes(clean)) {
     const next = [...current, clean];
-    localStorage.setItem(CUSTOM_CATS_KEY, JSON.stringify(next));
+    localStorage.setItem(getCustomCatsKey(), JSON.stringify(next));
     return next;
   }
   return current;
+}
+
+// 仅读取旧版本浏览器本地台账，不自动写入示例数据，用于升级后迁移到服务器
+export async function loadLocalAwardsRaw(): Promise<AwardRecord[]> {
+  try {
+    const db = await openDatabase();
+    const records = await new Promise<AwardRecord[]>((resolve, reject) => {
+      const tx = db.transaction(STORE_RECORDS, 'readonly');
+      const req = tx.objectStore(STORE_RECORDS).getAll();
+      req.onsuccess = () => resolve((req.result as AwardRecord[]) || []);
+      req.onerror = () => reject(req.error);
+    });
+    if (records.length > 0) return records;
+  } catch {
+    // 忽略，尝试 localStorage 兜底
+  }
+  try {
+    const fallback = localStorage.getItem('teacher_award_archive_fallback_v1');
+    if (fallback) return JSON.parse(fallback) as AwardRecord[];
+  } catch {
+    // 忽略
+  }
+  return [];
+}
+
+export async function clearLocalAwards(): Promise<void> {
+  try {
+    const db = await openDatabase();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction([STORE_RECORDS, STORE_HANDLES, STORE_BLOBS], 'readwrite');
+      tx.objectStore(STORE_RECORDS).clear();
+      tx.objectStore(STORE_HANDLES).clear();
+      tx.objectStore(STORE_BLOBS).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    // 忽略
+  }
+  try {
+    localStorage.removeItem('teacher_award_archive_fallback_v1');
+    localStorage.setItem(SEED_FLAG_KEY, '1');
+  } catch {
+    // 忽略
+  }
 }
 
 export function exportAwardsToCSV(records: AwardRecord[]): void {

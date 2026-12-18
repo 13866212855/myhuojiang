@@ -31,6 +31,7 @@ interface AwardTableProps {
   onEditRecord: (record: AwardRecord) => void;
   onDeleteRecord: (record: AwardRecord) => void;
   onAddNew: () => void;
+  showOwner?: boolean;
 }
 
 export default function AwardTable({
@@ -43,6 +44,7 @@ export default function AwardTable({
   onEditRecord,
   onDeleteRecord,
   onAddNew,
+  showOwner = false,
 }: AwardTableProps) {
   const [copiedRowId, setCopiedRowId] = useState<string | null>(null);
 
@@ -156,6 +158,9 @@ export default function AwardTable({
                   />
                 </button>
               </th>
+              {showOwner && (
+                <th className="px-3 py-3 whitespace-nowrap">提交人</th>
+              )}
               <th className="px-3 py-3">
                 <button
                   type="button"
@@ -224,6 +229,19 @@ export default function AwardTable({
                       </div>
                     )}
                   </td>
+
+                  {showOwner && (
+                    <td className="px-3 py-3 text-slate-700 whitespace-nowrap">
+                      <div className="text-xs font-medium">
+                        {record.owner_name || record.owner_username || '—'}
+                      </div>
+                      {record.owner_username && (
+                        <div className="font-mono text-[11px] text-slate-400">
+                          {record.owner_username}
+                        </div>
+                      )}
+                    </td>
+                  )}
 
                   {/* 类型（无药丸边框，纯文本） */}
                   <td className="px-3 py-3 text-slate-700 whitespace-nowrap">

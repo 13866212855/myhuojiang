@@ -3,5 +3,7 @@ node_modules/
 coverage/
 .DS_Store
 *.log
+data/
+data-test/
 .env*
 !.env.example

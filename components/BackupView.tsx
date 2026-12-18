@@ -33,29 +33,41 @@ export default function BackupView({
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    setFeedback(null);
 
+    let list: AwardRecord[] = [];
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
-      const list: AwardRecord[] = Array.isArray(parsed)
+      list = Array.isArray(parsed)
         ? parsed
         : Array.isArray(parsed.records)
         ? parsed.records
         : [];
+    } catch {
+      setFeedback({
+        type: 'error',
+        text: '无法解析所选文件，请确认这是由本系统导出的 .json 备份文件。',
+      });
+      return;
+    }
 
-      if (list.length === 0) {
-        setFeedback({
-          type: 'error',
-          text: '备份文件中未检测到有效的获奖材料记录。',
-        });
-        return;
-      }
+    if (list.length === 0) {
+      setFeedback({
+        type: 'error',
+        text: '备份文件中未检测到有效的获奖材料记录。',
+      });
+      return;
+    }
 
+    setBusy(true);
+    try {
       if (importMode === 'replace') {
         await onReplaceAll(list);
         setFeedback({
@@ -69,21 +81,34 @@ export default function BackupView({
           text: `已从备份文件合并导入 ${list.length} 条材料记录。`,
         });
       }
-    } catch {
+    } catch (err) {
       setFeedback({
         type: 'error',
-        text: '无法解析所选文件，请确认这是由本系统导出的 .json 备份文件。',
+        text: err instanceof Error ? err.message : '导入备份失败，请稍后重试。',
       });
+    } finally {
+      setBusy(false);
     }
   };
 
   const handleResetSamples = async () => {
-    const samples = getSampleAwards();
-    await onReplaceAll(samples);
-    setFeedback({
-      type: 'success',
-      text: `已重新加载 ${samples.length} 条教师示范记录。`,
-    });
+    setFeedback(null);
+    setBusy(true);
+    try {
+      const samples = getSampleAwards();
+      await onReplaceAll(samples);
+      setFeedback({
+        type: 'success',
+        text: `已重新加载 ${samples.length} 条教师示范记录。`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : '重置示范数据失败，请稍后重试。',
+      });
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -203,8 +228,9 @@ export default function BackupView({
 
           <button
             type="button"
+            disabled={busy}
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <Upload className="h-4 w-4" />
             <span>选择备份文件导入</span>
@@ -232,8 +258,9 @@ export default function BackupView({
         </div>
         <button
           type="button"
+          disabled={busy}
           onClick={handleResetSamples}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap shrink-0"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           <span>恢复示范数据</span>

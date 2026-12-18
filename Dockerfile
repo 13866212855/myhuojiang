@@ -45,6 +45,7 @@ WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \
+    DATA_DIR=/app/data \
     NEXT_TELEMETRY_DISABLED=1
 
 # 以非 root 用户运行，更安全
@@ -55,10 +56,13 @@ RUN groupadd --system --gid 1001 nodejs \
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
-# 数据目录（宿主机挂载卷会覆盖此目录）
-RUN mkdir -p /app/data && chown -R nextjs:nodejs /app
-USER nextjs
+# 数据目录（宿主机挂载卷会覆盖此目录）；入口脚本以 root 修正卷权限后降权运行
+RUN mkdir -p /app/data && chown nextjs:nodejs /app/data
+COPY scripts/reset-admin.mjs ./scripts/reset-admin.mjs
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
 EXPOSE 3000
 
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 CMD ["node", "server.js"]

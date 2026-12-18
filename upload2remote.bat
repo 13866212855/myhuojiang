@@ -42,6 +42,12 @@ if not exist "%TAR_DIR%" (
 )
 echo.
 
+if not exist ".env" (
+    echo [ERROR] .env not found. Please create .env first.
+    pause
+    exit /b 1
+)
+
 echo [Step 3/8] Building Docker image locally...
 if not exist "package-lock.json" (
     echo [ERROR] package-lock.json not found.
@@ -102,10 +108,19 @@ if errorlevel 1 (
 ) else (
     echo [SUCCESS] Remote database directory and files prepared successfully!
 )
+
+echo [INFO] Uploading .env configuration to remote server...
+scp ".env" %REMOTE_USER%@%REMOTE_HOST%:/bak/docker/myhuojiang/.env
+if errorlevel 1 (
+    echo [ERROR] SCP upload of .env failed!
+    pause
+    exit /b 1
+)
+echo [SUCCESS] .env uploaded successfully!
 echo.
 
 echo [Step 8/8] Stopping existing container and running new container...
-ssh %REMOTE_USER%@%REMOTE_HOST% "docker stop %CONTAINER_NAME% 2>/dev/null || true; docker rm %CONTAINER_NAME% 2>/dev/null || true; docker run -d --name %CONTAINER_NAME% -p %CONTAINER_PORT%:%INTERNAL_PORT% %VOLUME_MOUNT% --network=%NETWORK_NAME% --restart unless-stopped %IMAGE_NAME%"
+ssh %REMOTE_USER%@%REMOTE_HOST% "docker stop %CONTAINER_NAME% 2>/dev/null || true; docker rm %CONTAINER_NAME% 2>/dev/null || true; docker run -d --name %CONTAINER_NAME% -p %CONTAINER_PORT%:%INTERNAL_PORT% %VOLUME_MOUNT% --env-file /bak/docker/myhuojiang/.env --network=%NETWORK_NAME% --restart unless-stopped %IMAGE_NAME%"
 if errorlevel 1 (
     echo [ERROR] Failed to start remote container!
     pause

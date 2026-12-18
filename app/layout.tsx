@@ -1,27 +1,5 @@
 import type { Metadata } from 'next';
-import { Plus_Jakarta_Sans, Noto_Sans_SC, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
-
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-sans-latin',
-  display: 'swap',
-});
-
-const notoSansSC = Noto_Sans_SC({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-sans-sc',
-  display: 'swap',
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500'],
-  variable: '--font-mono',
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   title: '教师获奖材料管理系统',
@@ -40,10 +18,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="zh-CN"
-      className={`${plusJakarta.variable} ${notoSansSC.variable} ${jetbrainsMono.variable}`}
-    >
+    <html lang="zh-CN">
       <body
         suppressHydrationWarning
         className="bg-slate-50 text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900"

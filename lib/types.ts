@@ -8,6 +8,8 @@ export interface AttachedFile {
   mimeType?: string;
   hasLocalHandle?: boolean;
   hasLocalBlob?: boolean;
+  hasServerFile?: boolean;
+  storedName?: string;
   status: FileValidityStatus;
   lastCheckedAt?: string;
   statusMessage?: string;
@@ -25,6 +27,48 @@ export interface AwardRecord {
   notes: string; // 备注
   createdAt: string;
   updatedAt: string;
+  owner_id?: string;
+  owner_name?: string;
+  owner_username?: string;
+  is_legacy?: boolean;
+}
+
+export interface PublicUser {
+  id: string;
+  username: string;
+  display_name: string;
+  department: string;
+  role: 'admin' | 'member';
+  status: 'active' | 'disabled';
+  must_change_password: boolean;
+  last_login_at: string | null;
+  created_at: string;
+  updated_at: string;
+  record_count?: number;
+  last_submit_at?: string | null;
+}
+
+export interface AuditEntry {
+  id: string;
+  actor_id: string | null;
+  actor_username: string;
+  target_type: string;
+  target_id: string;
+  target_name: string;
+  action: string;
+  detail: string;
+  ip: string;
+  created_at: string;
+}
+
+export interface RecognizeResult {
+  title?: string;
+  category?: string;
+  awardLevel?: string;
+  awardDate?: string;
+  issuer?: string;
+  tags?: string[];
+  notes?: string;
 }
 
 export type SortField = 'awardDate' | 'category' | 'title' | 'updatedAt';
@@ -38,7 +82,7 @@ export interface FilterState {
   status: 'all' | 'valid' | 'missing' | 'path_only';
 }
 
-export type ActiveView = 'list' | 'stats' | 'backup' | 'desktop';
+export type ActiveView = 'list' | 'history' | 'stats' | 'backup' | 'desktop';
 
 export const DEFAULT_CATEGORIES = ['证书', '论文', '教学案例', '课题研究', '公开课/录像', '其他'];
 

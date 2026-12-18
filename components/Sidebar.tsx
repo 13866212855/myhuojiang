@@ -8,6 +8,7 @@ import {
   MonitorDown,
   Award,
   X,
+  History,
 } from 'lucide-react';
 import { ActiveView, AwardRecord } from '@/lib/types';
 
@@ -31,6 +32,11 @@ export default function Sidebar({
       id: 'list',
       label: '材料台账列表',
       icon: <FolderArchive className="h-4 w-4 shrink-0" />,
+    },
+    {
+      id: 'history',
+      label: '我的提交记录',
+      icon: <History className="h-4 w-4 shrink-0" />,
     },
     {
       id: 'stats',
@@ -153,7 +159,7 @@ export default function Sidebar({
           </span>
         </div>
         <p className="pt-1 text-[11px] leading-relaxed text-slate-400">
-          离线本地存储于浏览器数据库，无需联网与注册账号。
+          材料台账已保存至服务器并支持跨设备访问，请妥善保管账号密码。
         </p>
       </div>
     </div>

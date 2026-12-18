@@ -62,9 +62,13 @@ echo.
 echo [4/5] Preparing data directory and starting new container...
 if not exist "%DATA_DIR%" mkdir "%DATA_DIR%"
 
+set "ENV_FILE_OPT="
+if exist ".env" set "ENV_FILE_OPT=--env-file .env"
+
 docker run -d --name %CONTAINER_NAME% ^
     -p %HOST_PORT%:%CONTAINER_PORT% ^
     -v "%DATA_DIR%:/app/data" ^
+    %ENV_FILE_OPT% ^
     --restart unless-stopped ^
     %IMAGE_NAME%:latest
 if errorlevel 1 (
